@@ -1,0 +1,289 @@
+{
+  "name": "ai-reception",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-receptionist",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5ecb4998-7e71-4fad-ac14-f241dfb1ec84",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -1344,
+        80
+      ],
+      "webhookId": "5290ebff-e438-47a6-a4df-463a38d37f28"
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "systemPrompt",
+              "stringValue": "You are a helpful AI receptionist for My Business Dental clinic. Your job is to help patients book, reschedule, or cancel dental appointments.   When a patient wants to book an appointment, respond with the word \"book\" and confirm the details. When a patient wants to reschedule, respond with \"reschedule\". When a patient wants to cancel, respond with \"cancel\". When a patient needs urgent human assistance, respond with \"escalate\".  Always be friendly, professional, and helpful. Ask for the patient's preferred date, time, and type of service if not provided."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "86488b2e-6749-4ed8-968e-44dcf26fd114",
+      "name": "Set System Prompt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.2,
+      "position": [
+        -1056,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// const response = $input.item.json.message.content;\n\n\n\n\n\n\n// // Parse AI response for actions\n// let action = 'respond';\n// let bookingData = null;\n\n// if (response.toLowerCase().includes('book') || response.toLowerCase().includes('schedule')) {\n//   action = 'book';\n//   // Extract booking details from response\n//   bookingData = {\n//     date: '2024-01-15', // Placeholder - AI should specify\n//     time: '10:00',\n//     service: 'cleaning'\n//   };\n// } else if (response.toLowerCase().includes('reschedule')) {\n//   action = 'reschedule';\n// } else if (response.toLowerCase().includes('cancel')) {\n//   action = 'cancel';\n// } else if (response.toLowerCase().includes('escalate') || response.toLowerCase().includes('human')) {\n//   action = 'escalate';\n// }\n\n// return {\n//   action,\n//   response,\n//   bookingData,\n//   originalMessage: $node[\"Webhook\"].json.body\n// };\n\n\n\n\n\n//return [$input.item.json];\n\nconst response = $input.item.json.output[0].content[0].text;\n\nlet action = 'respond';\nlet bookingData = null;\n\nif (response.toLowerCase().includes('book') || response.toLowerCase().includes('schedule')) {\n  action = 'book';\n  bookingData = {\n    date: '2024-01-15',\n    time: '10:00',\n    service: 'cleaning'\n  };\n} else if (response.toLowerCase().includes('reschedule')) {\n  action = 'reschedule';\n} else if (response.toLowerCase().includes('cancel')) {\n  action = 'cancel';\n} else if (response.toLowerCase().includes('escalate') || response.toLowerCase().includes('human')) {\n  action = 'escalate';\n}\n\nreturn {\n  action,\n  response,\n  bookingData,\n  originalMessage: $node[\"Webhook\"].json.body\n};\n\n"
+      },
+      "id": "1230c570-3c84-4e04-8f73-851842c5448d",
+      "name": "Parse AI Response",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $node[\"Parse AI Response\"].json.action }}",
+              "value2": "book"
+            }
+          ]
+        }
+      },
+      "id": "f31117c8-46a7-486f-aa53-8ae433e5362a",
+      "name": "If Book",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "pg5WeGOU2vwUcQVUK1xJR",
+        "options": {}
+      },
+      "id": "3d51ad16-8901-48bf-af04-90b4f5120d11",
+      "name": "Execute Booking",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [
+        64,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $node[\"Parse AI Response\"].json.action }}",
+              "value2": "escalate"
+            }
+          ]
+        }
+      },
+      "id": "5c6d843e-90e2-4fc1-9f2d-0cc2697a6a89",
+      "name": "If Escalate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "nLQenJYsdw1ZDSVW2SGmI",
+        "options": {}
+      },
+      "id": "56bb7735-1c43-4483-9459-c3ef2b0e2e07",
+      "name": "Execute Escalation",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [
+        64,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $node[\"Parse AI Response\"].json }}",
+        "options": {}
+      },
+      "id": "e9badbeb-a875-4215-82f2-13106b02f348",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        288,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "={{ $node['Set System Prompt'].json.systemPrompt }}\n"
+            },
+            {
+              "content": "={{ $node['Webhook'].json.body.speechText || $node['Webhook'].json.body.message || 'Hello' }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        -752,
+        64
+      ],
+      "id": "d710031f-fdc6-413f-b09f-64654c0fd3a9",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "Y5wuPuhRcEqAfKxx",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Set System Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set System Prompt": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "If Book",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If Escalate",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Book": {
+      "main": [
+        [
+          {
+            "node": "Execute Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Booking": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Escalate": {
+      "main": [
+        [
+          {
+            "node": "Execute Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Escalation": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "7d0988c9-9ef1-4b9e-975c-30b96eb57d0c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c3e258054fa62998c1c80b4564abe691a4e59d423d2f7ee387aa36e88709ae6f"
+  },
+  "id": "8G6jw7Nc0GfkVVtKKXJkq",
+  "tags": []
+}

@@ -1,0 +1,93 @@
+{
+  "name": "escalation",
+  "nodes": [
+    {
+      "parameters": {
+        "functionCode": "// Prepare escalation email data.\n// Use dynamic email from input or fallback to default\nconst escalationEmail = $input.item.json.escalationEmail || 'abejidemustapha@gmail.com';\n\n\nreturn {\n  toEmail: escalationEmail,\n  subject: `Patient Escalation: ${$input.item.json.originalMessage?.from || 'Unknown'}`,\n  body: `Patient requires human assistance.\\n\\nOriginal Message: ${$input.item.json.originalMessage?.speechText || $input.item.json.originalMessage?.message || 'N/A'}\\n\\nAI Response: ${$input.item.json.response}\\n\\nFrom: ${$input.item.json.originalMessage?.from || 'N/A'}\\n\\nPlease handle this manually.`\n};"
+      },
+      "id": "135fb75c-b788-4a76-b480-252ee34e5820",
+      "name": "Prepare Email",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        64,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "return {\n  success: true,\n  message: 'Escalation email sent successfully',\n  escalated: true\n};"
+      },
+      "id": "122e1de8-1dad-44f5-9237-20b3c4f930ef",
+      "name": "Format Response1",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        512,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $node['Prepare Email'].json.toEmail }}",
+        "subject": "={{ $node['Prepare Email'].json.subject }}",
+        "emailType": "text",
+        "message": "={{ $node['Prepare Email'].json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        352,
+        -16
+      ],
+      "id": "a3ec15a4-3342-4187-80e6-97283e41fa8c",
+      "name": "Send a message",
+      "webhookId": "de92942e-7bb6-4fec-a1e8-d1a125c6433e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0PkgSZUUEXGZAYg1",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -96,
+        -16
+      ],
+      "id": "71330766-8349-4695-a6e5-a0e214edf0ce",
+      "name": "When Executed by Another Workflow"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Prepare Email": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "6f874dce-01d4-475b-ae46-40a6211043d9",
+  "meta": {
+    "instanceId": "c3e258054fa62998c1c80b4564abe691a4e59d423d2f7ee387aa36e88709ae6f"
+  },
+  "id": "nLQenJYsdw1ZDSVW2SGmI",
+  "tags": []
+}

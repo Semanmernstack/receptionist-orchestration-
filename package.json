@@ -1,0 +1,27 @@
+{
+  "name": "n8n-dental-receptionist",
+  "version": "1.0.0",
+  "description": "AI receptionist for dental clinic using n8n and Claude",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "n8n:up": "docker-compose up -d",
+    "n8n:down": "docker-compose down",
+    "n8n:logs": "docker-compose logs -f n8n"
+  },
+  "dependencies": {
+    "n8n-mcp": "^2.47.1",
+    "@n8n-as-code/skills": "^1.7.0",
+    "axios": "^1.6.0",
+    "dotenv": "^16.3.0"
+  },
+  "keywords": [
+    "n8n",
+    "claude",
+    "ai-receptionist",
+    "dental",
+    "automation"
+  ],
+  "author": "",
+  "license": "MIT"
+}

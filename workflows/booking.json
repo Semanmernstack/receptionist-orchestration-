@@ -1,0 +1,178 @@
+{
+  "name": "booking",
+  "nodes": [
+    {
+      "parameters": {
+        "functionCode": "// Prepare booking data from input,\nreturn {\n  summary: `Dental Appointment - ${$input.item.json.bookingData?.service || 'Checkup'}`,\n  start: {\n    dateTime: `${$input.item.json.bookingData?.date || '2024-01-15'}T${$input.item.json.bookingData?.time || '10:00'}:00`,\n    timeZone: 'America/New_York'\n  },\n  end: {\n    dateTime: `${$input.item.json.bookingData?.date || '2024-01-15'}T${$input.item.json.bookingData?.time || '11:00'}:00`,\n    timeZone: 'America/New_York'\n  },\n  attendees: [\n    {\n      email: $input.item.json.originalMessage?.from || 'patient@example.com',\n      displayName: 'Patient'\n    }\n  ]\n};"
+      },
+      "id": "ce8c3d68-a0db-4a9f-b297-960291da64a4",
+      "name": "Prepare Booking",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/appointments",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_ANON_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer {{ $env.SUPABASE_ANON_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "patient_phone",
+              "value": "={{ $input.item.json.originalMessage?.from || 'unknown' }}"
+            },
+            {
+              "name": "service",
+              "value": "={{ $input.item.json.bookingData?.service || 'checkup' }}"
+            },
+            {
+              "name": "appointment_date",
+              "value": "={{ $input.item.json.bookingData?.date || '2024-01-15' }}"
+            },
+            {
+              "name": "appointment_time",
+              "value": "={{ $input.item.json.bookingData?.time || '10:00' }}"
+            },
+            {
+              "name": "status",
+              "value": "confirmed"
+            },
+            {
+              "name": "calendar_event_id",
+              "value": "={{ $node['Google Calendar'].json.id }}"
+            },
+            {
+              "name": "created_at",
+              "value": "={{ new Date().toISOString() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3b5d3fc9-33cb-4cee-9ec7-1f7779af31f0",
+      "name": "Supabase Insert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        -80,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "return {\n  success: true,\n  message: 'Appointment booked successfully',\n  eventId: $node['Google Calendar'].json.id,\n  eventLink: $node['Google Calendar'].json.htmlLink,\n  supabaseId: $node['Supabase Insert'].json[0]?.id\n};"
+      },
+      "id": "78ed6260-d34e-4686-bd72-b799634fcc6a",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "abejidemustapha@gmail.com",
+          "mode": "list",
+          "cachedResultName": "abejidemustapha@gmail.com"
+        },
+        "start": "={{ $node['Prepare Booking'].json.start.dateTime }}",
+        "end": "={{ $node['Prepare Booking'].json.end.dateTime }}",
+        "additionalFields": {
+          "summary": "={{ $node['Prepare Booking'].json.summary }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        -240,
+        -144
+      ],
+      "id": "428cf6c0-750a-40c5-9cb5-c594ddbbc058",
+      "name": "Create an event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "KAEQUpohAC3Ks9nV",
+          "name": "Google Calendar account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -592,
+        -144
+      ],
+      "id": "da0158b0-95be-4ec4-b812-9c2922648f0b",
+      "name": "When Executed by Another Workflow"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Prepare Booking": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Insert": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "b7b95af6-976e-4bcd-a19d-070a8af731ea",
+  "meta": {
+    "instanceId": "c3e258054fa62998c1c80b4564abe691a4e59d423d2f7ee387aa36e88709ae6f"
+  },
+  "id": "pg5WeGOU2vwUcQVUK1xJR",
+  "tags": []
+}
